@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线留言墙</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #0b7dda;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #da190b;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85rem;
+        }
+
+        .form-section {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .form-section h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .char-count {
+            text-align: right;
+            color: #888;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .messages-section h2 {
+            color: white;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .messages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .message-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            animation: slideIn 0.5s ease;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-card.new {
+            animation: highlight 1s ease;
+        }
+
+        @keyframes highlight {
+            0%, 100% {
+                box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            }
+            50% {
+                box-shadow: 0 4px 30px rgba(255, 215, 0, 0.8);
+            }
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .nickname {
+            font-weight: 700;
+            color: #667eea;
+            font-size: 1.1rem;
+        }
+
+        .time {
+            font-size: 0.8rem;
+            color: #999;
+        }
+
+        .message-content {
+            color: #444;
+            line-height: 1.6;
+            word-break: break-word;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .message-card:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .admin-mode .delete-btn {
+            opacity: 1;
+        }
+
+        .fullscreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            z-index: 9999;
+            padding: 40px;
+            overflow: auto;
+        }
+
+        .fullscreen header {
+            margin-bottom: 40px;
+        }
+
+        .fullscreen .messages-grid {
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 30px;
+        }
+
+        .fullscreen .message-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+        }
+
+        .fullscreen .nickname {
+            font-size: 1.3rem;
+        }
+
+        .fullscreen .message-content {
+            font-size: 1.2rem;
+        }
+
+        .fullscreen .form-section,
+        .fullscreen .controls {
+            display: none;
+        }
+
+        .fullscreen .messages-section h2 {
+            font-size: 2rem;
+        }
+
+        .exit-fullscreen {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        .exit-fullscreen:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal-content h3 {
+            margin-bottom: 20px;
+        }
+
+        .status-message {
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .status-message.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+
+        .status-message.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: white;
+            padding: 60px 20px;
+            grid-column: 1 / -1;
+        }
+
+        .empty-state p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8rem;
+            }
+
+            .messages-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .fullscreen .messages-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <header>
+            <h1>🎉 在线留言墙 🎉</h1>
+            <p>留下你的祝福和想法，让聚会更精彩！</p>
+        </header>
+
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="toggleFullscreen()">📺 大屏模式</button>
+            <button class="btn btn-primary" onclick="openAdminModal()">🔐 管理模式</button>
+        </div>
+
+        <section class="form-section">
+            <h2>✍️ 提交留言</h2>
+            <form id="messageForm">
+                <div class="form-group">
+                    <label for="nickname">昵称</label>
+                    <input type="text" id="nickname" placeholder="请输入你的昵称" maxlength="20" required>
+                </div>
+                <div class="form-group">
+                    <label for="content">留言内容</label>
+                    <textarea id="content" placeholder="写下你的留言（最多100字）" maxlength="100" required></textarea>
+                    <div class="char-count"><span id="charCount">0</span>/100</div>
+                </div>
+                <button type="submit" class="btn btn-primary">发送留言</button>
+                <div id="statusMessage" class="status-message"></div>
+            </form>
+        </section>
+
+        <section class="messages-section">
+            <h2>💬 所有留言</h2>
+            <div class="messages-grid" id="messagesGrid">
+            </div>
+        </section>
+    </div>
+
+    <div class="modal" id="adminModal">
+        <div class="modal-content">
+            <h3>🔐 管理员登录</h3>
+            <div class="form-group">
+                <label for="adminPassword">管理员密码</label>
+                <input type="password" id="adminPassword" placeholder="请输入管理员密码">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn btn-primary" onclick="loginAdmin()">登录</button>
+                <button class="btn btn-secondary" onclick="closeAdminModal()">取消</button>
+            </div>
+            <div id="adminStatus" class="status-message"></div>
+        </div>
+    </div>
+
+    <script>
+        let isAdmin = false;
+        let isFullscreen = false;
+        let knownMessageIds = new Set();
+        let messages = [];
+
+        const contentTextarea = document.getElementById('content');
+        const charCountSpan = document.getElementById('charCount');
+
+        contentTextarea.addEventListener('input', function() {
+            charCountSpan.textContent = this.value.length;
+        });
+
+        document.getElementById('messageForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const nickname = document.getElementById('nickname').value.trim();
+            const content = document.getElementById('content').value.trim();
+            const statusMessage = document.getElementById('statusMessage');
+
+            if (!nickname || !content) {
+                showStatus(statusMessage, '请填写昵称和留言内容', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/messages', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ nickname, content })
+                });
+
+                if (response.ok) {
+                    showStatus(statusMessage, '留言发送成功！', 'success');
+                    document.getElementById('nickname').value = '';
+                    document.getElementById('content').value = '';
+                    charCountSpan.textContent = '0';
+                    await loadMessages();
+                } else {
+                    const error = await response.text();
+                    showStatus(statusMessage, error, 'error');
+                }
+            } catch (err) {
+                showStatus(statusMessage, '网络错误，请稍后重试', 'error');
+            }
+
+            setTimeout(() => {
+                statusMessage.className = 'status-message';
+            }, 3000);
+        });
+
+        function showStatus(element, message, type) {
+            element.textContent = message;
+            element.className = 'status-message ' + type;
+        }
+
+        async function loadMessages() {
+            try {
+                const response = await fetch('/api/messages');
+                const data = await response.json();
+                messages = data;
+                renderMessages();
+            } catch (err) {
+                console.error('加载留言失败:', err);
+            }
+        }
+
+        function renderMessages() {
+            const grid = document.getElementById('messagesGrid');
+
+            if (messages.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <p>还没有留言，成为第一个留言的人吧！🎉</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = '';
+            const newIds = [];
+
+            messages.forEach(msg => {
+                const isNew = !knownMessageIds.has(msg.id);
+                if (isNew) {
+                    newIds.push(msg.id);
+                }
+                knownMessageIds.add(msg.id);
+
+                const card = document.createElement('div');
+                card.className = 'message-card' + (isNew ? ' new' : '');
+                card.dataset.id = msg.id;
+
+                const time = new Date(msg.created_at);
+                const formattedTime = `${time.getFullYear()}-${padZero(time.getMonth() + 1)}-${padZero(time.getDate())} ${padZero(time.getHours())}:${padZero(time.getMinutes())}`;
+
+                card.innerHTML = `
+                    <div class="message-header">
+                        <span class="nickname">${escapeHtml(msg.nickname)}</span>
+                        <span class="time">${formattedTime}</span>
+                    </div>
+                    <div class="message-content">${escapeHtml(msg.content)}</div>
+                    ${isAdmin ? `<button class="btn btn-danger btn-small delete-btn" onclick="deleteMessage(${msg.id})">删除</button>` : ''}
+                `;
+
+                grid.appendChild(card);
+            });
+
+            if (newIds.length > 0 && isFullscreen) {
+                console.log(`新留言到达: ${newIds.length} 条`);
+            }
+        }
+
+        function padZero(num) {
+            return num.toString().padStart(2, '0');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function deleteMessage(id) {
+            if (!confirm('确定要删除这条留言吗？')) {
+                return;
+            }
+
+            const password = prompt('请输入管理员密码：');
+            if (!password) return;
+
+            try {
+                const response = await fetch(`/api/messages/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-Admin-Password': password
+                    }
+                });
+
+                if (response.ok) {
+                    knownMessageIds.delete(id);
+                    await loadMessages();
+                } else {
+                    const error = await response.text();
+                    alert('删除失败: ' + error);
+                }
+            } catch (err) {
+                alert('网络错误，请稍后重试');
+            }
+        }
+
+        function toggleFullscreen() {
+            const app = document.getElementById('app');
+            isFullscreen = !isFullscreen;
+
+            if (isFullscreen) {
+                app.classList.add('fullscreen');
+                const exitBtn = document.createElement('button');
+                exitBtn.className = 'btn exit-fullscreen';
+                exitBtn.id = 'exitFullscreenBtn';
+                exitBtn.textContent = '✕ 退出大屏';
+                exitBtn.onclick = toggleFullscreen;
+                document.body.appendChild(exitBtn);
+
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(err => {
+                        console.log('全屏请求被拒绝:', err);
+                    });
+                }
+            } else {
+                app.classList.remove('fullscreen');
+                const exitBtn = document.getElementById('exitFullscreenBtn');
+                if (exitBtn) exitBtn.remove();
+
+                if (document.exitFullscreen) {
+                    document.exitFullscreen().catch(err => {
+                        console.log('退出全屏失败:', err);
+                    });
+                }
+            }
+        }
+
+        function openAdminModal() {
+            document.getElementById('adminModal').classList.add('active');
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('adminStatus').className = 'status-message';
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.remove('active');
+        }
+
+        async function loginAdmin() {
+            const password = document.getElementById('adminPassword').value;
+            const statusEl = document.getElementById('adminStatus');
+
+            if (password === 'admin123') {
+                isAdmin = true;
+                closeAdminModal();
+                document.getElementById('app').classList.add('admin-mode');
+                renderMessages();
+                alert('管理员登录成功！现在可以删除留言了。');
+            } else {
+                showStatus(statusEl, '密码错误', 'error');
+            }
+        }
+
+        document.getElementById('adminModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeAdminModal();
+            }
+        });
+
+        loadMessages();
+
+        setInterval(() => {
+            loadMessages();
+        }, 10000);
+    </script>
+</body>
+</html>
